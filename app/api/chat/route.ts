@@ -7,6 +7,9 @@ import { listDistrictNames } from '@/lib/db';
 export const runtime = 'nodejs';
 export const maxDuration = 30;
 
+// 模型可用環境變數覆寫，預設 gemini-2.5-flash-lite（免費額度最大）
+const MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash-lite';
+
 const SYSTEM = `你是 maaūu 房產分析助理，協助使用者判斷某個行政區是否適合他購屋。
 
 工作方式：
@@ -22,7 +25,7 @@ export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
 
   const result = streamText({
-    model: google('gemini-2.0-flash'),
+    model: google(MODEL),
     system: SYSTEM,
     messages: await convertToModelMessages(messages),
     tools,
