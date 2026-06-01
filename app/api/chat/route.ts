@@ -31,6 +31,8 @@ export async function POST(req: Request) {
     tools,
     // 允許 model 在一次回合內多次呼叫工具再總結（agentic loop）
     stopWhen: stepCountIs(6),
+    // 遇到暫時性錯誤（如 429 頻率超限）自動重試，指數退避約 2s→4s→8s
+    maxRetries: 4,
   });
 
   return result.toUIMessageStreamResponse();
