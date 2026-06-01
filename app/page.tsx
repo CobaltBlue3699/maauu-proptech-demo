@@ -4,8 +4,33 @@ import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import ToolTrace, { type ToolPart } from '@/components/ToolTrace';
 import type { MapData } from '@/components/DistrictMap';
+
+/** 把 AI 回覆的 markdown 渲染成排版乾淨的內容（用 Tailwind class 指定樣式，不依賴 typography plugin） */
+function Markdown({ children }: { children: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        p: (props) => <p className="mb-2 leading-relaxed last:mb-0" {...props} />,
+        ul: (props) => <ul className="mb-2 list-disc space-y-1 pl-5 last:mb-0" {...props} />,
+        ol: (props) => <ol className="mb-2 list-decimal space-y-1 pl-5 last:mb-0" {...props} />,
+        li: (props) => <li className="leading-relaxed" {...props} />,
+        strong: (props) => <strong className="font-semibold text-neutral-900" {...props} />,
+        h1: (props) => <h3 className="mb-1 mt-3 text-base font-bold first:mt-0" {...props} />,
+        h2: (props) => <h3 className="mb-1 mt-3 text-base font-bold first:mt-0" {...props} />,
+        h3: (props) => <h3 className="mb-1 mt-3 text-sm font-bold first:mt-0" {...props} />,
+        code: (props) => <code className="rounded bg-neutral-200 px-1 py-0.5 text-xs" {...props} />,
+        a: (props) => <a className="text-teal-700 underline" target="_blank" rel="noreferrer" {...props} />,
+      }}
+    >
+      {children}
+    </ReactMarkdown>
+  );
+}
 
 const DistrictMap = dynamic(() => import('@/components/DistrictMap'), {
   ssr: false,
@@ -110,13 +135,19 @@ export default function Home() {
             {messages.map((m) => (
               <div key={m.id} className={m.role === 'user' ? 'text-right' : 'text-left'}>
                 <div
-                  className={`inline-block max-w-full whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
-                    m.role === 'user' ? 'bg-teal-600 text-white' : 'bg-neutral-100 text-neutral-900'
+                  className={`inline-block max-w-full rounded-2xl px-4 py-2 text-sm ${
+                    m.role === 'user'
+                      ? 'whitespace-pre-wrap bg-teal-600 text-white'
+                      : 'bg-neutral-100 text-neutral-900'
                   }`}
                 >
                   {(m.parts ?? []).map((part, idx) => {
                     if (part.type === 'text') {
-                      return <span key={idx}>{part.text}</span>;
+                      return m.role === 'assistant' ? (
+                        <Markdown key={idx}>{part.text}</Markdown>
+                      ) : (
+                        <span key={idx}>{part.text}</span>
+                      );
                     }
                     if (isToolPart(part)) {
                       return <ToolTrace key={idx} part={part as ToolPart} />;
